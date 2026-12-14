@@ -9,7 +9,7 @@ import type { Msg, PMsg, PlanPhase } from "./store";
 import { SUBTASK, type Subtask } from "./mode";
 
 /** The Google Apps Script web app that writes rows to the sheet. Leave empty to turn recording off. */
-export const SHEET_URL = "";
+export const SHEET_URL = "https://script.google.com/macros/s/AKfycbxvmPcCqlMB6p-Qx2AFias7-XCQtEHOvq-C-ptNb3OE1qmd5OexAo0Qyc7J8fJjBaV2/exec";
 
 /** Task 2.3 ends with the "Task complete" message after this many changes to the itinerary. 0 turns it off. */
 export const CHANGES_TO_COMPLETE_2_3 = 2;
