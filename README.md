@@ -20,6 +20,7 @@ Add the link after `https://ktpfc.github.io/Shape-Prototype-Unmod`, for example
 `https://ktpfc.github.io/Shape-Prototype-Unmod/task-2-1`.
 
 - **Task 2.1 starts a new participant.** It clears anything saved before and gives them a new random ID (like `P-7KQ2ZD`).
+  To name a test session, add `?pid=` to the 2.1 link, for example `/task-2-1?pid=TEST-01`. The later links don't need it.
 - **Each later task carries on** from where the last one finished: the same brief, conversation, itinerary and changes.
 - **Gaps are filled in.** If the participant didn't finish the planner, 2.2 uses popular choices for the rest and builds
   the draft. If nothing was saved at all (skipped ahead, or a different browser), it uses the sample trip.

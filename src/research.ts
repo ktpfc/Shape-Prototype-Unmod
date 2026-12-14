@@ -66,7 +66,9 @@ export function enter(sub: Subtask): Entry {
   if (sub === "2.1") {
     if (resuming) return { how: "resume", snap: d.latest! };
     // A new participant (or a restart): clear everything saved before. A restart keeps the same participant ID.
-    if (!restart) pid = newId();
+    // ?pid=TEST-01 on the 2.1 link names the participant, so test sessions are easy to spot in the sheet.
+    const named = (params.get("pid") ?? "").replace(/[^\w-]/g, "").slice(0, 24);
+    if (!restart) pid = named || newId();
     writeAll({ pid, start: {} });
     return { how: restart ? "restart-2.1" : "fresh" };
   }
