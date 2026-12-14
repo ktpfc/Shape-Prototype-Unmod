@@ -2,7 +2,8 @@ import { PROMPTS } from "./data";
 import { StoreProvider, useShape } from "./store";
 import { Home } from "./screens/Home";
 import { JapanPage } from "./screens/JapanPage";
-import { PARTICIPANT, TASK, TASK_2_PATH, url } from "./mode";
+import { PARTICIPANT, SUBTASK, SUBTASK_PATHS, TASK, TASK_2_PATH, url, type Subtask } from "./mode";
+import { TASK_COMPLETE } from "./research";
 import { Search } from "./screens/Search";
 import { Handover, PlannerScreen } from "./screens/Planner";
 import { ActivitySheet, AdvisorSheet, AskSheet, AuthSheet, Browser, ShareSheet, TripScreen } from "./screens/Trip";
@@ -46,6 +47,13 @@ function ProtoNav() {
         <ol>
           <li><a href={url("/")} target="_blank" rel="noreferrer">Task 1 · Japan page (view only) ↗</a></li>
           <li><a href={url(TASK_2_PATH)} target="_blank" rel="noreferrer">Task 2 · Search open ↗</a></li>
+        </ol>
+        <h2>Task 2, split for Optimal Workshop</h2>
+        <ol>
+          <li><a href={url(SUBTASK_PATHS["2.1"])} target="_blank" rel="noreferrer">2.1 · Search and trip planner, to the draft ↗</a></li>
+          <li><a href={url(SUBTASK_PATHS["2.2"])} target="_blank" rel="noreferrer">2.2 · Your draft ↗</a></li>
+          <li><a href={url(SUBTASK_PATHS["2.3"])} target="_blank" rel="noreferrer">2.3 · Itinerary, make two changes ↗</a></li>
+          <li><a href={url(SUBTASK_PATHS["2.4"])} target="_blank" rel="noreferrer">2.4 · Itinerary, next steps ↗</a></li>
         </ol>
       </div>
       {NAV.map((g) => (
@@ -93,6 +101,7 @@ function Phone() {
         {o?.type === "share" && <ShareSheet />}
         {o?.type === "activity" && <ActivitySheet />}
         {s.toast && <div className="toast" role="status">{s.toast}</div>}
+        {s.taskDone && <div className="task-done" role="status"><span aria-hidden="true">✓</span>{TASK_COMPLETE}</div>}
       </div>
       <div className="chrome chrome--bottom"><img src="assets/chrome-bottom.png" alt="" /></div>
     </div>
@@ -115,13 +124,30 @@ function RestartTask2() {
   );
 }
 
+/** Tasks 2.1–2.4: back to how this task started. 2.1 starts from scratch; the others go back to where the last task finished. */
+function RestartSubtask({ sub }: { sub: Subtask }) {
+  const href = url(SUBTASK_PATHS[sub]) + "?restart";
+  const restart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (window.confirm(`Start Task ${sub} again from the beginning? Anything you've done in this task will be cleared.`)) window.location.assign(href);
+  };
+  return (
+    <p className="restart">
+      Stuck? <a href={href} onClick={restart}>Go back to the start of Task {sub}</a>
+    </p>
+  );
+}
+
 function Stage() {
+  const s = useShape();
+  // Tasks 2.1–2.4 wait a moment while the last task's progress is loaded.
+  if (!s.ready) return null;
   return (
     <>
       {!PARTICIPANT && <ProtoNav />}
       <div className="stage">
         <Phone />
-        {TASK === "2" && <RestartTask2 />}
+        {SUBTASK ? <RestartSubtask sub={SUBTASK} /> : TASK === "2" && <RestartTask2 />}
       </div>
     </>
   );

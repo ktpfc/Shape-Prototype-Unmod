@@ -1,3 +1,56 @@
+# Shape prototype · unmoderated trial (Optimal Workshop)
+
+A copy of the [Shape prototype](https://github.com/ktpfc/Shape-Prototype) with Task 2 split into four tasks for
+**Optimal Workshop**. Optimal opens each task from its own link and closes the tab when the task ends, so this copy
+saves progress in the participant's browser after every action, and each task's link picks up where the last one
+finished. The original prototype is unchanged.
+
+Live at **https://ktpfc.github.io/Shape-Prototype-Unmod/**
+
+## Task links
+
+| Task | Link | Opens on | Ends with |
+|---|---|---|---|
+| 2.1 | `/task-2-1` | Search | "Task complete" once the draft itinerary is ready |
+| 2.2 | `/task-2-2` | Trip planner, "Your draft" | No message (verbal feedback) |
+| 2.3 | `/task-2-3` | Itinerary | "Task complete" after two changes to the itinerary |
+| 2.4 | `/task-2-4` | Itinerary | No message (talk through next steps) |
+
+Add the link after `https://ktpfc.github.io/Shape-Prototype-Unmod`, for example
+`https://ktpfc.github.io/Shape-Prototype-Unmod/task-2-1`.
+
+- **Task 2.1 starts a new participant.** It clears anything saved before and gives them a new random ID (like `P-7KQ2ZD`).
+- **Each later task carries on** from where the last one finished: the same brief, conversation, itinerary and changes.
+- **Gaps are filled in.** If the participant didn't finish the planner, 2.2 uses popular choices for the rest and builds
+  the draft. If nothing was saved at all (skipped ahead, or a different browser), it uses the sample trip.
+- **"Go back to the start of Task 2.x"** under the phone resets that task to how it opened. For 2.1 that's an empty search.
+- **Reloading the same tab** (or Safari reloading it to free memory) keeps their progress.
+- **A change in 2.3** is anything that can be undone: a swap, an added or removed item, a pace change, or a change the AI
+  makes. A change the AI asks about only counts once they tap "Yes please". To turn the 2.3 message off, set
+  `CHANGES_TO_COMPLETE_2_3` to `0` in `src/research.ts`.
+
+## Recording answers in a Google Sheet
+
+Each action is sent to a Google Sheet as one row: time, participant ID, task, screen, what happened, and the detail
+(the search, each planner answer, each change, what they asked the AI, screens opened). Email addresses are replaced with
+`[email]`, and the name, email and phone fields on the handoff form aren't recorded. Rows are sent even as Optimal closes
+the tab.
+
+Recording is off until the sheet is connected:
+
+1. Create a Google Sheet.
+2. **Extensions → Apps Script**. Replace the code with the contents of [`google-sheet/Code.gs`](google-sheet/Code.gs), and save.
+3. **Deploy → New deployment**. Type: **Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy, and allow access.
+4. Copy the **Web app URL** (it ends in `/exec`) and put it in `SHEET_URL` in `src/research.ts`. Push, and the site rebuilds itself.
+
+The URL is public in the site's code, so anyone determined could add junk rows. Delete them if that happens.
+
+## Before running the study
+
+Run one pilot through Optimal Workshop on a phone. Check that 2.2 opens with the draft from 2.1, and that rows show up in the sheet.
+
+---
+
 # Luxury Trip Planner prototype ("Shape")
 
 Local copy of the Figma Make file **Luxury Trip Planner**

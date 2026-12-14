@@ -5,7 +5,8 @@ import {
 } from "./data";
 import { parseBudget, read, type Reading } from "./intent";
 import { MONTHS } from "./data";
-import { TASK } from "./mode";
+import { SUBTASK, TASK } from "./mode";
+import { CHANGES_TO_COMPLETE_2_3, enter, log, markStart, save, setScreenName, type Snap } from "./research";
 import { ack, ask as askQ, knownFrom, nextQ, summary, ORDER, applies, STRIP, type Q } from "./conversation";
 
 export type Screen = "home" | "search" | "handover" | "planner" | "trip" | "handoff" | "sent";
@@ -122,15 +123,18 @@ function useStore() {
   }
 
   const flash = (key: string) => { setFresh(key); later(2000, () => setFresh((k) => (k === key ? null : k))); };
-  const note = (text: string, by: Change["by"], reason?: string) =>
+  const note = (text: string, by: Change["by"], reason?: string) => {
+    log(text.startsWith("Typed in the planner") ? "Planner note" : by === "you" ? "Change" : by === "ai" ? "AI change" : "Advisor change", reason ? `${text} (${reason})` : text);
     setChanges((c) => [...c, { id: ++msgSeq, text, reason, by }]);
+  };
   const showToast = (t: string) => { setToast(t); later(2600, () => setToast((x) => (x === t ? null : x))); };
   /** For things that look tappable but aren't part of the user-testing journey. */
-  const notInPrototype = () => showToast("This isn't part of today's prototype.");
+  const notInPrototype = () => { log("Tapped", "Something that isn't in the prototype"); showToast("This isn't part of today's prototype."); };
 
   function search(q: string) {
     const text = q.trim();
     if (!text) return;
+    log("Searched", text);
     setQuery(text);
     setReading(read(text));
     setScreen("search");
@@ -188,6 +192,7 @@ function useStore() {
 
   function answer(q: Q, patch: Partial<Brief> = {}, echo = true) {
     const b = { ...ref.current.brief, ...patch };
+    log("Planner answer", `${q}: ${summary(q, b)}`);
     const ans = new Set(ref.current.answered);
     ans.add(q);
     ref.current.brief = b; ref.current.answered = ans; ref.current.current = null;
@@ -200,6 +205,7 @@ function useStore() {
   /** "Change something" on the first question: ask everything rather than trusting the search. */
   function changeBasics(echo = true) {
     const b = ref.current.brief;
+    log("Planner answer", "confirm: Let me change a few things");
     const ans = new Set<Q>(["confirm"]);
     ref.current.answered = ans; ref.current.current = null;
     setAnswered([...ans]); setCurrent(null);
@@ -208,6 +214,7 @@ function useStore() {
   }
 
   function editAnswer(q: Q) {
+    log("Planner edit", `Went back to change: ${q}`);
     const ans = new Set(ref.current.answered);
     ans.delete(q);
     // Once there's a draft, editing an answer leads back to "Update my itinerary".
@@ -334,6 +341,7 @@ function useStore() {
     if (!text.trim()) return;
     if (planPhase === "ready") { ask(text); return; }
     if (planPhase === "building") return;
+    log("Planner typed", `${ref.current.current ?? ""}: ${text.trim()}`);
     setPMsgs((x) => [...x, pm("user", text)]);
     const cur = ref.current.current;
     const t = text.toLowerCase();
@@ -532,6 +540,7 @@ function useStore() {
   function ask(text: string) {
     setOverlay({ type: "ask" });
     if (!text.trim()) return;
+    log("Asked AI", text.trim());
     setAskMsgs((x) => [...x, m("user", text)]);
     setAiTyping(true);
     later(1300, () => {
@@ -996,6 +1005,7 @@ function useStore() {
   }
 
   function messageAdvisor(text: string) {
+    log("Message to advisor", text);
     setLiveMsgs((x) => [...x, m("user", text)]);
     const t = text.toLowerCase();
     const { trip: tr, brief: b } = ref.current;
@@ -1009,6 +1019,7 @@ function useStore() {
   }
 
   function sendToAdvisor(method: string, when: string) {
+    log("Sent to specialist", `${method} · ${when}`);
     setSentWith({ method, when });
     setOverlay(null);
     setScreen("sent");
@@ -1093,7 +1104,104 @@ function useStore() {
     return rankExperiences(city, brief).filter((p) => !trip.slots.some((s) => s.productId === p.id));
   };
 
+  /* ---------- Unmoderated tasks 2.1–2.4 (research.ts) ---------- */
+  const [ready, setReady] = useState(!SUBTASK);
+  const [taskDone, setTaskDone] = useState(false);
+  /** Itinerary changes made in this task, counted for 2.3. */
+  const [count, setCount] = useState(0);
+  const markOnSave = useRef(false);
+
+  const snapNow = (): Snap => ({
+    query, reading, planFor, brief, pMsgs, answered, current, planPhase, trip, changes,
+    choices: { groups: [...choices.current.groups], added: choices.current.added, removed: [...choices.current.removed] },
+    askMsgs, signedIn, saved, shared, advisorKnown, count,
+  });
+
+  function apply(x: Snap) {
+    // Saved halfway through building: ask the last question again rather than waiting for a build that won't finish.
+    const building = x.planPhase === "building";
+    setQuery(x.query); setReading(x.reading); setPlanFor(x.planFor);
+    setConversation(x.pMsgs, new Set(building ? x.answered.filter((q) => q !== "review") : x.answered), building ? "review" : x.current, x.brief, building ? "asking" : x.planPhase);
+    ref.current.trip = x.trip; setTrip(x.trip);
+    ref.current.changes = x.changes; setChanges(x.changes);
+    choices.current = { groups: new Map(x.choices.groups), added: x.choices.added, removed: new Set(x.choices.removed) };
+    stack.current = []; setUndoStack([]);
+    setAskMsgs(x.askMsgs); setSignedIn(x.signedIn); setSaved(x.saved); setShared(x.shared);
+    ref.current.advisorKnown = x.advisorKnown; setAdvisorKnown(x.advisorKnown);
+    msgSeq = Math.max(msgSeq, ...x.pMsgs.map((y) => y.id), ...x.askMsgs.map((y) => y.id), ...x.changes.map((y) => y.id));
+  }
+
+  /** Tasks 2.2–2.4 need a draft itinerary. If the last task didn't get that far, fill in the gaps. */
+  function fillGaps(x: Snap | null): string {
+    if (x && x.trip.slots.length) { apply(x); return "carried on from the last task"; }
+    if (x && x.pMsgs.length) {
+      // Partway through the planner: keep their answers, use typical choices for the rest, and build the draft.
+      const b = x.brief;
+      apply({ ...x, trip: buildTrip(b), planPhase: "ready", current: null, answered: ORDER.filter((q) => applies(q, b)) });
+      setPMsgs((y) => [...y,
+        pm("ai", "I've filled in the rest of your brief with popular choices, so you can see a draft. You can change any of it."),
+        pm("ai", `Your ${b.nights}-night draft is ready: ${tripTitle(b)}. Every part can be changed, here or in the itinerary.`, { kind: "ready" })]);
+      return "planner wasn't finished: filled in the rest";
+    }
+    seed("built");
+    return "nothing saved from the last task: used the sample trip";
+  }
+
+  useEffect(() => {
+    if (!SUBTASK) return;
+    const e = enter(SUBTASK);
+    let detail: string = e.how;
+    if (e.how === "resume") { apply(e.snap); setCount(e.snap.count); detail = "reopened in the same tab"; }
+    else if (SUBTASK !== "2.1") {
+      const x = e.how === "carried" || e.how === "restart" ? e.snap : null;
+      detail = (e.how === "restart" ? "went back to the start · " : "") + fillGaps(x);
+      // The state this task starts with, for "Go back to the start". A restart already has it.
+      if (!(e.how === "restart" && x)) markOnSave.current = true;
+    }
+    if (SUBTASK === "2.2") setScreen("planner");
+    if (SUBTASK === "2.3" || SUBTASK === "2.4") setScreen("trip");
+    setReady(true);
+    log("Task opened", detail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Save after every change, since Optimal can close the tab at any moment.
+  useEffect(() => {
+    if (!SUBTASK || !ready) return;
+    const x = snapNow();
+    if (markOnSave.current) { markOnSave.current = false; markStart(SUBTASK, { ...x, count: 0 }); }
+    save(SUBTASK, x);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, query, reading, planFor, brief, pMsgs, answered, current, planPhase, trip, changes, askMsgs, signedIn, saved, shared, advisorKnown, count]);
+
+  // Count itinerary changes: each one that can be undone is one change.
+  const prevStack = useRef(0);
+  useEffect(() => {
+    if (ready && undoStack.length > prevStack.current) setCount((c) => c + 1);
+    prevStack.current = undoStack.length;
+  }, [ready, undoStack.length]);
+
+  // When the task is done: 2.1 once the draft is ready, 2.3 after enough changes.
+  useEffect(() => {
+    if (!ready || taskDone) return;
+    const done = (SUBTASK === "2.1" && planPhase === "ready" && trip.slots.length > 0)
+      || (SUBTASK === "2.3" && CHANGES_TO_COMPLETE_2_3 > 0 && count >= CHANGES_TO_COMPLETE_2_3);
+    if (!done) return;
+    setTaskDone(true);
+    log("Task complete", SUBTASK === "2.1" ? STRIP.map((x) => `${x.label}: ${x.value(brief)}`).join(" · ") : `${count} changes`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, planPhase, trip, count]);
+
+  // Which screen they're on, for the sheet.
+  useEffect(() => {
+    if (!SUBTASK || !ready) return;
+    const name = overlay ? `${screen} › ${overlay.type}` : screen;
+    setScreenName(name);
+    log("Opened", name);
+  }, [ready, screen, overlay?.type]);
+
   return {
+    ready, taskDone,
     screen, setScreen, page, plannerFrom, planFromJapanPage, query, searching, reading, search, clearSearch, closeSearch, brief, setBrief, startPlanning,
     pMsgs, current, answered, pTyping, planPhase, planFor, answer, editAnswer, planText, changeBasics,
     trip, changes, swap: swapTracked, remove: removeTracked, add: addTracked, setPace: setPaceTracked, undo, lastChange, answerConfirm, advisorKnown, overlay, setOverlay, hours, setHours, live, connectStep, liveMsgs,
