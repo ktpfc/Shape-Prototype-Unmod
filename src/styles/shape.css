@@ -14,6 +14,14 @@
   .chrome { display: none; }
 }
 
+/* Desktop windows too short for the full phone (Optimal Workshop runs on desktop): drop the pretend iPhone
+   status and address bars and fit the phone to the window, so the bottom bar and restart link are always visible.
+   96px = the page's top and bottom padding, plus the restart link under the phone. */
+@media (min-width: 501px) and (max-height: 939px) {
+  .chrome { display: none; }
+  .device { height: max(500px, calc(100dvh - 96px)); }
+}
+
 /* Prototype nav: prompts list */
 .proto-nav__prompts { display: flex; flex-direction: column; gap: 4px; }
 .proto-nav__prompts button {
