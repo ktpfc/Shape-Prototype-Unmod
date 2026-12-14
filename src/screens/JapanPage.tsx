@@ -64,7 +64,8 @@ export function JapanPage() {
         </section>
         {/* Captured content: tapping it shows the "not part of today's prototype" message (nothing in Task 1). */}
         <div className="jp-rest" onClick={VIEW_ONLY ? undefined : s.notInPrototype}>
-          {PAGE_PARTS.map((src, i) => <img key={src} src={src} alt={i === 0 ? "Luxury Japan holidays" : ""} loading={i === 0 ? "eager" : "lazy"} />)}
+          {/* While search covers the page, only the top image is loaded: the rest are long and take a lot of memory. */}
+          {PAGE_PARTS.filter((_, i) => i === 0 || s.screen === "home").map((src, i) => <img key={src} src={src} alt={i === 0 ? "Luxury Japan holidays" : ""} loading={i === 0 ? "eager" : "lazy"} />)}
         </div>
       </div>
 

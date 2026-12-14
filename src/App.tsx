@@ -84,7 +84,9 @@ function Phone() {
     <div className="device">
       <div className="chrome chrome--top"><img src="assets/chrome-top.png" alt="" /></div>
       <div className={`screen${o ? " is-stacked" : ""}`} id="screen">
-        {s.page === "japan" ? <JapanPage /> : <Home />}
+        {/* The page behind search is only kept while it can be seen. Its long images and video take a lot of
+            memory, which matters on older iPhones once the planner or itinerary is open on top. */}
+        {(s.screen === "home" || s.screen === "search" || s.screen === "handover") && (s.page === "japan" ? <JapanPage /> : <Home />)}
         <div className="layer--base" style={{ position: "absolute", inset: 0, pointerEvents: s.screen === "home" ? "none" : undefined }}>
           {s.screen === "search" && <Search />}
           {s.screen === "handover" && <Handover />}
