@@ -32,8 +32,9 @@ Add the link after `https://ktpfc.github.io/Shape-Prototype-Unmod`, for example
 
 ## Recording answers in a Google Sheet
 
-Each action is sent to a Google Sheet as one row: time, participant ID, task, screen, what happened, and the detail
-(the search, each planner answer, each change, what they asked the AI, screens opened). Email addresses are replaced with
+Each action is sent to a Google Sheet as one row: time, participant ID, task, screen, what happened, the detail
+(the search, each planner answer, each change, what they asked the AI, screens opened), and the participant's device,
+browser, operating system and browser window size. Email addresses are replaced with
 `[email]`, and the name, email and phone fields on the handoff form aren't recorded. Rows are sent even as Optimal closes
 the tab.
 
@@ -42,6 +43,8 @@ Recording is off until the sheet is connected:
 1. Create a Google Sheet.
 2. **Extensions → Apps Script**. Replace the code with the contents of [`google-sheet/Code.gs`](google-sheet/Code.gs), and save.
 3. **Deploy → New deployment**. Type: **Web app**. Execute as: **Me**. Who has access: **Anyone**. Deploy, and allow access.
+   To update the script later: paste the new code, save, then **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
+   This keeps the same URL. (A "New deployment" would give a new URL that the prototype doesn't know about.)
 4. Copy the **Web app URL** (it ends in `/exec`) and put it in `SHEET_URL` in `src/research.ts`. Push, and the site rebuilds itself.
 
 The URL is public in the site's code, so anyone determined could add junk rows. Delete them if that happens.

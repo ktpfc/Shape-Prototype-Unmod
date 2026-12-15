@@ -96,7 +96,34 @@ export function save(sub: Subtask, snap: Snap) {
 /* ---------- Google Sheet ---------- */
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
-const device = () => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? "iOS" : /Android/.test(navigator.userAgent) ? "Android" : "Desktop");
+/** Device, browser and OS from the browser's user agent, e.g. "Desktop", "Chrome 142", "macOS". Worked out once. */
+const env = (() => {
+  const ua = navigator.userAgent;
+  const v = (re: RegExp) => ua.match(re)?.[1] ?? "";
+  // iPads on iPadOS 13+ say they're Macs; touch gives them away.
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const device = ipad || (/Android/.test(ua) && !/Mobile/.test(ua)) ? "Tablet" : /iPhone|iPod|Android.*Mobile|Mobile/.test(ua) ? "Mobile" : "Desktop";
+  const browser =
+    /Edg(e|A|iOS)?\//.test(ua) ? `Edge ${v(/Edg(?:e|A|iOS)?\/(\d+)/)}`
+    : /OPR\/|Opera/.test(ua) ? `Opera ${v(/OPR\/(\d+)/)}`
+    : /SamsungBrowser\//.test(ua) ? `Samsung Internet ${v(/SamsungBrowser\/(\d+)/)}`
+    : /Firefox\/|FxiOS\//.test(ua) ? `Firefox ${v(/(?:Firefox|FxiOS)\/(\d+)/)}`
+    : /CriOS\//.test(ua) ? `Chrome ${v(/CriOS\/(\d+)/)}`
+    : /Chrome\//.test(ua) ? `Chrome ${v(/Chrome\/(\d+)/)}`
+    : /Safari\//.test(ua) ? `Safari ${v(/Version\/(\d+(?:\.\d+)?)/)}`
+    : "Other";
+  const os =
+    /Windows NT/.test(ua) ? "Windows"
+    : /CrOS/.test(ua) ? "ChromeOS"
+    : /iPhone|iPod/.test(ua) || ipad ? `${ipad ? "iPadOS" : "iOS"} ${v(/OS (\d+[_.]\d+)/).replace("_", ".")}`.trim()
+    : /Android/.test(ua) ? `Android ${v(/Android (\d+(?:\.\d+)?)/)}`
+    : /Mac OS X|Macintosh/.test(ua) ? "macOS"
+    : /Linux/.test(ua) ? "Linux"
+    : "Other";
+  return { device, browser: browser.trim(), os };
+})();
+/** The browser window's size when the row was sent, e.g. "1366×657". */
+const windowSize = () => `${window.innerWidth}×${window.innerHeight}`;
 
 let screenName = "";
 /** The screen (and sheet) on show, added to every row. */
@@ -105,7 +132,7 @@ export const setScreenName = (x: string) => { screenName = x; };
 /** Sends one row to the sheet. Email addresses are removed. sendBeacon still delivers if Optimal closes the tab. */
 export function log(event: string, detail = "") {
   if (!SUBTASK) return;
-  const row = { time: new Date().toISOString(), participant: pid, task: SUBTASK, screen: screenName, event, detail: detail.replace(EMAIL, "[email]"), device: device() };
+  const row = { time: new Date().toISOString(), participant: pid, task: SUBTASK, screen: screenName, event, detail: detail.replace(EMAIL, "[email]"), device: env.device, browser: env.browser, os: env.os, window: windowSize() };
   if (!SHEET_URL) { if (import.meta.env.DEV) console.info("[research]", row); return; }
   try {
     const body = new Blob([JSON.stringify(row)], { type: "text/plain" });
