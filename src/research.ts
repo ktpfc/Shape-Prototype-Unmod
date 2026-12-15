@@ -14,7 +14,7 @@ export const SHEET_URL = "https://script.google.com/macros/s/AKfycbxvmPcCqlMB6p-
 /** Task 2.3 ends with the "Task complete" message after this many changes to the itinerary. 0 turns it off. */
 export const CHANGES_TO_COMPLETE_2_3 = 2;
 
-export const TASK_COMPLETE = "Task complete! Return to Optimal to proceed to the next task.";
+export const TASK_COMPLETE = "Task complete";
 
 /** Everything needed to pick the trip up in the next task. */
 export type Snap = {

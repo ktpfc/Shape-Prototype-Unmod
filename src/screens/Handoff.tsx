@@ -134,7 +134,7 @@ export function Sent() {
           </ol>
           <div className="card-msg">
             <p className="eyebrow"><Spark />What happens next</p>
-            <p className="body-sm">Your trip arrives in {ADVISOR.first}'s co-advisor tools with every product, change and reason, ready to turn into a quote.</p>
+            <p className="body-sm">{ADVISOR.first} will be in touch shortly to assist you with finalising and booking your trip.</p>
           </div>
           <div className="stack-v gap-12">
             <button className="btn btn--block btn--lg" onClick={() => s.setScreen("trip")}>View my trip</button>

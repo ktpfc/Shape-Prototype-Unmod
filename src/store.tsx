@@ -1107,6 +1107,9 @@ function useStore() {
   /* ---------- Unmoderated tasks 2.1–2.4 (research.ts) ---------- */
   const [ready, setReady] = useState(!SUBTASK);
   const [taskDone, setTaskDone] = useState(false);
+  /** Goes up each time a participant tries to carry on after the task is done, to flash the message again. */
+  const [doneNudge, setDoneNudge] = useState(0);
+  const nudgeDone = () => { setDoneNudge((n) => n + 1); log("Tried to continue after task complete"); };
   /** Itinerary changes made in this task, counted for 2.3. */
   const [count, setCount] = useState(0);
   const markOnSave = useRef(false);
@@ -1181,16 +1184,23 @@ function useStore() {
     prevStack.current = undoStack.length;
   }, [ready, undoStack.length]);
 
-  // When the task is done: 2.1 once the draft is ready, 2.3 after enough changes.
+  // When the task is done: 2.1 once the draft is ready, 2.3 after enough changes, 2.4 once the trip is sent to
+  // the advisor (after a moment, so the confirmation can be read first). After that the phone stops responding.
   useEffect(() => {
     if (!ready || taskDone) return;
-    const done = (SUBTASK === "2.1" && planPhase === "ready" && trip.slots.length > 0)
-      || (SUBTASK === "2.3" && CHANGES_TO_COMPLETE_2_3 > 0 && count >= CHANGES_TO_COMPLETE_2_3);
-    if (!done) return;
-    setTaskDone(true);
-    log("Task complete", SUBTASK === "2.1" ? STRIP.map((x) => `${x.label}: ${x.value(brief)}`).join(" · ") : `${count} changes`);
+    const finish = (detail: string) => {
+      setTaskDone(true);
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      log("Task complete", detail);
+    };
+    if (SUBTASK === "2.1" && planPhase === "ready" && trip.slots.length > 0) finish(STRIP.map((x) => `${x.label}: ${x.value(brief)}`).join(" · "));
+    else if (SUBTASK === "2.3" && CHANGES_TO_COMPLETE_2_3 > 0 && count >= CHANGES_TO_COMPLETE_2_3) finish(`${count} changes`);
+    else if (SUBTASK === "2.4" && screen === "sent") {
+      const t = window.setTimeout(() => finish(`Sent to ${ADVISOR.first}: ${sentWith.method} · ${sentWith.when}`), 2500);
+      return () => clearTimeout(t);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, planPhase, trip, count]);
+  }, [ready, planPhase, trip, count, screen]);
 
   // Which screen they're on, for the sheet.
   useEffect(() => {
@@ -1201,7 +1211,7 @@ function useStore() {
   }, [ready, screen, overlay?.type]);
 
   return {
-    ready, taskDone,
+    ready, taskDone, doneNudge, nudgeDone,
     screen, setScreen, page, plannerFrom, planFromJapanPage, query, searching, reading, search, clearSearch, closeSearch, brief, setBrief, startPlanning,
     pMsgs, current, answered, pTyping, planPhase, planFor, answer, editAnswer, planText, changeBasics,
     trip, changes, swap: swapTracked, remove: removeTracked, add: addTracked, setPace: setPaceTracked, undo, lastChange, answerConfirm, advisorKnown, overlay, setOverlay, hours, setHours, live, connectStep, liveMsgs,

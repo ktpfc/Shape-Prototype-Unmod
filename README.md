@@ -14,11 +14,15 @@ Live at **https://ktpfc.github.io/Shape-Prototype-Unmod/**
 | 2.1 | `/task-2-1` | Search | "Task complete" once the draft itinerary is ready |
 | 2.2 | `/task-2-2` | Trip planner, "Your draft" | No message (verbal feedback) |
 | 2.3 | `/task-2-3` | Itinerary | "Task complete" after two changes to the itinerary |
-| 2.4 | `/task-2-4` | Itinerary | No message (talk through next steps) |
+| 2.4 | `/task-2-4` | Itinerary | "Task complete" a moment after the trip is sent to Nadine |
 
 Add the link after `https://ktpfc.github.io/Shape-Prototype-Unmod`, for example
 `https://ktpfc.github.io/Shape-Prototype-Unmod/task-2-1`.
 
+- **Once a task is complete, the phone stops responding.** Scrolling still works, but taps and typing don't, and
+  trying to carry on (for example "Open itinerary" at the end of 2.1) flashes the "Task complete" message.
+- **On desktop the phone is shown at 80%.** On short windows the pretend iPhone status and address bars are hidden and
+  the phone gets shorter, so its bottom bar and the restart link are always on screen.
 - **Task 2.1 starts a new participant.** It clears anything saved before and gives them a new random ID (like `P-7KQ2ZD`).
   To name a test session, add `?pid=` to the 2.1 link, for example `/task-2-1?pid=TEST-01`. The later links don't need it.
 - **Each later task carries on** from where the last one finished: the same brief, conversation, itinerary and changes.

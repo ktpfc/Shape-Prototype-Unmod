@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { PROMPTS } from "./data";
 import { StoreProvider, useShape } from "./store";
 import { Home } from "./screens/Home";
@@ -77,11 +78,23 @@ function ProtoNav() {
   );
 }
 
+/** Anything a participant might try to tap or type in. */
+const INTERACTIVE = 'button, a, input, textarea, select, label, summary, [role="button"], [role="tab"], [role="link"], [tabindex]';
+const looksTappable = (t: EventTarget | null) => t instanceof Element && (!!t.closest(INTERACTIVE) || getComputedStyle(t).cursor === "pointer");
+
 function Phone() {
   const s = useShape();
   const o = s.overlay;
+  // Once a task is complete, the phone stops responding (scrolling still works), and trying to carry on
+  // flashes the "Task complete" message, so participants go back to Optimal instead of into the next task.
+  const stop = (e: React.SyntheticEvent) => {
+    if (!s.taskDone) return;
+    e.preventDefault(); e.stopPropagation();
+    if ((e.type === "click" || e.type === "keydown") && (e.type === "keydown" || looksTappable(e.target))) s.nudgeDone();
+  };
+  const lock = s.taskDone ? { onClickCapture: stop, onMouseDownCapture: stop, onPointerDownCapture: (e: React.PointerEvent) => { if (looksTappable(e.target)) stop(e); }, onKeyDownCapture: stop, onSubmitCapture: stop } : {};
   return (
-    <div className="device">
+    <div className={`device${s.taskDone ? " is-done" : ""}`} {...lock}>
       <div className="chrome chrome--top"><img src="assets/chrome-top.png" alt="" /></div>
       <div className={`screen${o ? " is-stacked" : ""}`} id="screen">
         {/* The page behind search is only kept while it can be seen. Its long images and video take a lot of
@@ -103,7 +116,7 @@ function Phone() {
         {o?.type === "share" && <ShareSheet />}
         {o?.type === "activity" && <ActivitySheet />}
         {s.toast && <div className="toast" role="status">{s.toast}</div>}
-        {s.taskDone && <div className="task-done" role="status"><span aria-hidden="true">✓</span>{TASK_COMPLETE}</div>}
+        {s.taskDone && <div key={s.doneNudge} className={`task-done${s.doneNudge ? " is-nudged" : ""}`} role="status"><span aria-hidden="true">✓</span>{TASK_COMPLETE}</div>}
       </div>
       <div className="chrome chrome--bottom"><img src="assets/chrome-bottom.png" alt="" /></div>
     </div>
@@ -140,8 +153,29 @@ function RestartSubtask({ sub }: { sub: Subtask }) {
   );
 }
 
+/** Desktop: the phone is shown at 80%. If the window is still too short, the pretend iPhone bars are hidden
+    and the phone gets shorter, so the bottom of the screen and the restart link never need page scrolling. */
+const ZOOM = 0.8, FULL_HEIGHT = 844, PAGE_PADDING = 48, BELOW_PHONE = 36, MIN_HEIGHT = 500;
+function useFitToWindow() {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const fit = () => {
+      if (window.innerWidth <= 500) { root.style.removeProperty("--stage-zoom"); root.style.removeProperty("--device-h"); root.classList.remove("is-compact"); return; }
+      const fits = (window.innerHeight - PAGE_PADDING) / ZOOM - BELOW_PHONE; // the tallest phone that fits, before scaling
+      const compact = fits < FULL_HEIGHT;
+      root.style.setProperty("--stage-zoom", String(ZOOM));
+      root.style.setProperty("--device-h", `${Math.max(MIN_HEIGHT, Math.floor(compact ? fits : FULL_HEIGHT))}px`);
+      root.classList.toggle("is-compact", compact);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+}
+
 function Stage() {
   const s = useShape();
+  useFitToWindow();
   // Tasks 2.1–2.4 wait a moment while the last task's progress is loaded.
   if (!s.ready) return null;
   return (
