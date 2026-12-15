@@ -126,20 +126,28 @@ function Phone() {
 // Participant views (/ and /task-2): just the phone, without the screen list, so user-testing
 // participants aren't distracted. The facilitator view keeps the list for jumping between screens.
 
-/** Desktop: the phone is shown at full size when the window is tall enough. If it isn't, the pretend iPhone bars
-    are hidden and the phone is shown at 90%, and if it still doesn't fit, it gets shorter. That way the bottom of
-    the screen never needs page scrolling. */
-const ZOOM = 0.9, FULL_HEIGHT = 844, PAGE_PADDING = 24, BELOW_PHONE = 0, MIN_HEIGHT = 500;
+/** Desktop: how the phone fits the window, in this order:
+    1. full size with the pretend iPhone bars, if it fits;
+    2. otherwise hide the bars and use the height there is, still at full size;
+    3. if even the phone without bars doesn't fit, scale it down, only as much as needed, to 90% at most;
+    4. if it still doesn't fit at 90%, make it shorter.
+    So the bottom of the screen never needs page scrolling. */
+const FULL_HEIGHT = 844, BARS = 97 + 78, MIN_ZOOM = 0.9, PAGE_PADDING = 24, MIN_HEIGHT = 500;
 function useFitToWindow() {
   useLayoutEffect(() => {
     const root = document.documentElement;
+    const set = (zoom: number, height: number, bars: boolean) => {
+      root.style.setProperty("--stage-zoom", String(zoom));
+      root.style.setProperty("--device-h", `${Math.floor(height)}px`);
+      root.classList.toggle("is-compact", !bars);
+    };
     const fit = () => {
-      const fullSize = window.innerWidth <= 500 || window.innerHeight >= FULL_HEIGHT + BELOW_PHONE + PAGE_PADDING;
-      if (fullSize) { root.style.removeProperty("--stage-zoom"); root.style.removeProperty("--device-h"); root.classList.remove("is-compact"); return; }
-      const fits = (window.innerHeight - PAGE_PADDING) / ZOOM - BELOW_PHONE; // the tallest phone that fits at 90%, before scaling
-      root.style.setProperty("--stage-zoom", String(ZOOM));
-      root.style.setProperty("--device-h", `${Math.max(MIN_HEIGHT, Math.floor(Math.min(fits, FULL_HEIGHT)))}px`);
-      root.classList.add("is-compact");
+      const space = window.innerHeight - PAGE_PADDING;
+      const noBars = FULL_HEIGHT - BARS; // the phone's screen without the pretend bars
+      if (window.innerWidth <= 500 || space >= FULL_HEIGHT) { root.style.removeProperty("--stage-zoom"); root.style.removeProperty("--device-h"); root.classList.remove("is-compact"); return; }
+      if (space >= noBars) return set(1, space, false);
+      if (space >= noBars * MIN_ZOOM) return set(space / noBars, noBars, false);
+      set(MIN_ZOOM, Math.max(MIN_HEIGHT, space / MIN_ZOOM), false);
     };
     fit();
     window.addEventListener("resize", fit);
