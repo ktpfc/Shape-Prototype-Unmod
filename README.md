@@ -23,13 +23,14 @@ Add the link after `https://ktpfc.github.io/Shape-Prototype-Unmod`, for example
   trying to carry on (for example "Open itinerary" at the end of 2.1) flashes the "Task complete" message.
 - **On desktop the phone is full size when the window is tall enough** (about 930px). On shorter windows the pretend
   iPhone status and address bars are hidden and the phone is shown at 90%, and if it still doesn't fit it gets shorter,
-  so its bottom bar and the restart link are always on screen.
+  so its bottom bar is always on screen.
 - **Task 2.1 starts a new participant.** It clears anything saved before and gives them a new random ID (like `P-7KQ2ZD`).
   To name a test session, add `?pid=` to the 2.1 link, for example `/task-2-1?pid=TEST-01`. The later links don't need it.
 - **Each later task carries on** from where the last one finished: the same brief, conversation, itinerary and changes.
 - **Gaps are filled in.** If the participant didn't finish the planner, 2.2 uses popular choices for the rest and builds
   the draft. If nothing was saved at all (skipped ahead, or a different browser), it uses the sample trip.
-- **"Go back to the start of Task 2.x"** under the phone resets that task to how it opened. For 2.1 that's an empty search.
+- **Going back to the start of a task:** add `?restart` to a task link (for example `/task-2-3?restart`) to reset that task to how it
+  opened. There's no link for this under the phone, so participants can't do it themselves.
 - **Reloading the same tab** (or Safari reloading it to free memory) keeps their progress.
 - **A change in 2.3** is anything that can be undone: a swap, an added or removed item, a pace change, or a change the AI
   makes. A change the AI asks about only counts once they tap "Yes please". To turn the 2.3 message off, set

@@ -3,7 +3,7 @@ import { PROMPTS } from "./data";
 import { StoreProvider, useShape } from "./store";
 import { Home } from "./screens/Home";
 import { JapanPage } from "./screens/JapanPage";
-import { PARTICIPANT, SUBTASK, SUBTASK_PATHS, TASK, TASK_2_PATH, url, type Subtask } from "./mode";
+import { PARTICIPANT, SUBTASK_PATHS, TASK_2_PATH, url } from "./mode";
 import { TASK_COMPLETE } from "./research";
 import { Search } from "./screens/Search";
 import { Handover, PlannerScreen } from "./screens/Planner";
@@ -126,37 +126,10 @@ function Phone() {
 // Participant views (/ and /task-2): just the phone, without the screen list, so user-testing
 // participants aren't distracted. The facilitator view keeps the list for jumping between screens.
 
-/** Task 2: a way back to the start if a participant gets stuck. Reloading clears everything. */
-function RestartTask2() {
-  const restart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (window.confirm("Start Task 2 again from the beginning? Anything you've done in this task will be cleared.")) window.location.assign(url(TASK_2_PATH));
-  };
-  return (
-    <p className="restart">
-      Stuck? <a href={url(TASK_2_PATH)} onClick={restart}>Go back to the start of Task 2</a>
-    </p>
-  );
-}
-
-/** Tasks 2.1–2.4: back to how this task started. 2.1 starts from scratch; the others go back to where the last task finished. */
-function RestartSubtask({ sub }: { sub: Subtask }) {
-  const href = url(SUBTASK_PATHS[sub]) + "?restart";
-  const restart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (window.confirm(`Start Task ${sub} again from the beginning? Anything you've done in this task will be cleared.`)) window.location.assign(href);
-  };
-  return (
-    <p className="restart">
-      Stuck? <a href={href} onClick={restart}>Go back to the start of Task {sub}</a>
-    </p>
-  );
-}
-
 /** Desktop: the phone is shown at full size when the window is tall enough. If it isn't, the pretend iPhone bars
     are hidden and the phone is shown at 90%, and if it still doesn't fit, it gets shorter. That way the bottom of
-    the screen and the restart link never need page scrolling. */
-const ZOOM = 0.9, FULL_HEIGHT = 844, PAGE_PADDING = 48, BELOW_PHONE = 36, MIN_HEIGHT = 500;
+    the screen never needs page scrolling. */
+const ZOOM = 0.9, FULL_HEIGHT = 844, PAGE_PADDING = 24, BELOW_PHONE = 0, MIN_HEIGHT = 500;
 function useFitToWindow() {
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -184,7 +157,6 @@ function Stage() {
       {!PARTICIPANT && <ProtoNav />}
       <div className="stage">
         <Phone />
-        {SUBTASK ? <RestartSubtask sub={SUBTASK} /> : TASK === "2" && <RestartTask2 />}
       </div>
     </>
   );
