@@ -33,13 +33,14 @@ export function Handover() {
 /* ---------- Planner ---------- */
 
 const HINTS: Partial<Record<Q, string>> = {
-  when: "Or type, e.g. “two weeks in late April”",
-  who: "Or type, e.g. “me, my wife and two teens”",
-  flights: "Or type, e.g. “business from Sydney”",
-  stays: "Or type, e.g. “ryokans with onsens”",
+  // Kept short enough to fit on one line beside the mic button.
+  when: "Or type “two weeks in late April”",
+  who: "Or type “my wife and two teens”",
+  flights: "Or type “business from Sydney”",
+  stays: "Or type “ryokans with onsens”",
   interests: "Or type what you love doing",
-  budget: "Or type, e.g. “around $20k each”",
-  musts: "Or type anything else we should know",
+  budget: "Or type “around $20k each”",
+  musts: "Or type anything else to know",
 };
 
 export function PlannerScreen() {
@@ -62,7 +63,7 @@ export function PlannerScreen() {
   const lastQ = [...s.pMsgs].reverse().find((m) => m.q)?.id;
   const lastReady = [...s.pMsgs].reverse().find((m) => m.kind === "ready")?.id;
   const send = () => { s.planText(text); setText(""); };
-  const placeholder = s.planPhase === "ready" ? "Ask to change anything in your trip" : (s.current && HINTS[s.current]) || "Type anything, or tap an answer";
+  const placeholder = s.planPhase === "ready" ? "Ask to change anything" : (s.current && HINTS[s.current]) || "Type anything, or tap an answer";
 
   return (
     <div className="layer layer-enter tp">
