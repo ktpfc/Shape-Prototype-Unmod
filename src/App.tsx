@@ -153,19 +153,20 @@ function RestartSubtask({ sub }: { sub: Subtask }) {
   );
 }
 
-/** Desktop: the phone is shown at 80%. If the window is still too short, the pretend iPhone bars are hidden
-    and the phone gets shorter, so the bottom of the screen and the restart link never need page scrolling. */
-const ZOOM = 0.8, FULL_HEIGHT = 844, PAGE_PADDING = 48, BELOW_PHONE = 36, MIN_HEIGHT = 500;
+/** Desktop: the phone is shown at full size when the window is tall enough. If it isn't, the pretend iPhone bars
+    are hidden and the phone is shown at 90%, and if it still doesn't fit, it gets shorter. That way the bottom of
+    the screen and the restart link never need page scrolling. */
+const ZOOM = 0.9, FULL_HEIGHT = 844, PAGE_PADDING = 48, BELOW_PHONE = 36, MIN_HEIGHT = 500;
 function useFitToWindow() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     const fit = () => {
-      if (window.innerWidth <= 500) { root.style.removeProperty("--stage-zoom"); root.style.removeProperty("--device-h"); root.classList.remove("is-compact"); return; }
-      const fits = (window.innerHeight - PAGE_PADDING) / ZOOM - BELOW_PHONE; // the tallest phone that fits, before scaling
-      const compact = fits < FULL_HEIGHT;
+      const fullSize = window.innerWidth <= 500 || window.innerHeight >= FULL_HEIGHT + BELOW_PHONE + PAGE_PADDING;
+      if (fullSize) { root.style.removeProperty("--stage-zoom"); root.style.removeProperty("--device-h"); root.classList.remove("is-compact"); return; }
+      const fits = (window.innerHeight - PAGE_PADDING) / ZOOM - BELOW_PHONE; // the tallest phone that fits at 90%, before scaling
       root.style.setProperty("--stage-zoom", String(ZOOM));
-      root.style.setProperty("--device-h", `${Math.max(MIN_HEIGHT, Math.floor(compact ? fits : FULL_HEIGHT))}px`);
-      root.classList.toggle("is-compact", compact);
+      root.style.setProperty("--device-h", `${Math.max(MIN_HEIGHT, Math.floor(Math.min(fits, FULL_HEIGHT)))}px`);
+      root.classList.add("is-compact");
     };
     fit();
     window.addEventListener("resize", fit);

@@ -14,8 +14,8 @@
   .chrome { display: none; }
 }
 
-/* Desktop (Optimal Workshop runs on desktop): the phone is shown at 80%, and on short windows the pretend iPhone
-   bars are hidden and the phone gets shorter. The sizes are worked out in App.tsx (useFitToWindow). */
+/* Desktop (Optimal Workshop runs on desktop): full size when it fits. On shorter windows the pretend iPhone bars are
+   hidden and the phone is shown at 90%, then made shorter if needed. The sizes are worked out in App.tsx (useFitToWindow). */
 @media (min-width: 501px) {
   .stage { zoom: var(--stage-zoom, 1); }
   .device { height: var(--device-h, 844px); }
